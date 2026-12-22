@@ -119,7 +119,9 @@ export function PegarCursos(): Curso[] | false {
   }
 }
 
-export function pegarCurso(slug: string): Pick<Curso, "id"> | undefined | false {
+export function pegarCurso(
+  slug: string,
+): Pick<Curso, "id"> | undefined | false {
   try {
     const result = db
       .prepare(
@@ -136,20 +138,18 @@ export function pegarCurso(slug: string): Pick<Curso, "id"> | undefined | false 
   }
 }
 
-export function pegarAulas(): Aula[] | false {
+export function pegarAulas(cursoSlug: string) {
   try {
-    const result = db
+    return db
       .prepare(
         `
-      SELECT * FROM "aulas"
+      SELECT * FROM "aulas" WHERE "curso_id" = (SELECT "id" FROM "cursos" WHERE "slug" = ?)
     `,
       )
-      .all();
-
-    return result as unknown as Aula[];
+      .all(cursoSlug);
   } catch (error) {
     console.log(error);
-    return false;
+    return null;
   }
 }
 

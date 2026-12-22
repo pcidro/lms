@@ -1,5 +1,5 @@
-import type { CustomRequest } from "./customRequest.ts";
-import type { CustomResponse } from "./customResponse.ts";
+import type { CustomRequest } from "./core/http/customRequest.ts";
+import type { CustomResponse } from "./core/http/customResponse.ts";
 
 export type Handler = (
   req: CustomRequest,
