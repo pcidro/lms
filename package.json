@@ -1,8 +1,8 @@
 {
   "type": "module",
   "scripts": {
-    "start": "node server.ts",
-    "dev": "node --watch server.ts",
+    "start": "node index.ts",
+    "dev": "node --watch index.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

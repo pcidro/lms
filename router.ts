@@ -6,28 +6,89 @@ export type Handler = (
   res: CustomResponse,
 ) => void | Promise<void>;
 
-export type HttpMethod = "GET" | "POST";
+export type HttpMethod = "GET" | "POST" | "DELETE" | "PUT" | "HEAD";
 
-export type Routes = Record<HttpMethod, Record<string, Handler>>;
+export type Route = {
+  handler: Handler;
+  middlewares: Middleware[];
+};
+
+export type Routes = Record<HttpMethod, Record<string, Route>>;
+
+export type Middleware = (
+  req: CustomRequest,
+  res: CustomResponse,
+) => Promise<void> | void;
 
 export class Router {
   routes: Routes = {
     GET: {},
     POST: {},
+    PUT: {},
+    DELETE: {},
+    HEAD: {},
   };
 
-  get(route: string, handler: Handler): void {
-    this.routes.GET[route] = handler;
+  middlewares: Middleware[] = [];
+
+  get(route: string, handler: Handler, middlewares: Middleware[] = []) {
+    this.routes["GET"][route] = { handler, middlewares };
   }
 
-  post(route: string, handler: Handler): void {
-    this.routes.POST[route] = handler;
+  post(route: string, handler: Handler, middlewares: Middleware[] = []) {
+    this.routes["POST"][route] = { handler, middlewares };
   }
 
-  find(method: string | undefined, route: string): Handler | null {
-    if (!method || !(method in this.routes)) {
-      return null;
+  put(route: string, handler: Handler, middlewares: Middleware[] = []) {
+    this.routes["PUT"][route] = { handler, middlewares };
+  }
+
+  delete(route: string, handler: Handler, middlewares: Middleware[] = []) {
+    this.routes["DELETE"][route] = { handler, middlewares };
+  }
+
+  head(route: string, handler: Handler, middlewares: Middleware[] = []) {
+    this.routes["HEAD"][route] = { handler, middlewares };
+  }
+
+  use(middlewares: Middleware[]) {
+    this.middlewares.push(...middlewares);
+  }
+
+  isHttpMethod(method: string): method is HttpMethod {
+    return Object.hasOwn(this.routes, method);
+  }
+
+  find(method: string, pathname: string) {
+    if (!this.isHttpMethod(method)) return null;
+    const routesByMethod = this.routes[method];
+    if (!routesByMethod) return null;
+    const matchedRoute = routesByMethod[pathname];
+    if (matchedRoute) return { route: matchedRoute, params: {} };
+    const reqParts = pathname.split("/").filter(Boolean);
+    for (const route of Object.keys(routesByMethod)) {
+      if (!route.includes(":")) continue;
+      const routeParts = route.split("/").filter(Boolean);
+      if (reqParts.length !== routeParts.length) continue;
+      if (reqParts[0] !== routeParts[0]) continue;
+
+      const params: Record<string, string> = {};
+      let ok = true;
+      for (let i = 0; i < reqParts.length; i++) {
+        const segment = routeParts[i];
+        const value = reqParts[i];
+        if (segment.startsWith(":")) {
+          params[segment.slice(1)] = value;
+        } else if (segment !== value) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) {
+        return { route: routesByMethod[route], params };
+      }
     }
-    return this.routes[method as HttpMethod][route] ?? null;
+
+    return null;
   }
 }
